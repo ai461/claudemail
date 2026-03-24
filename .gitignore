@@ -1,0 +1,6 @@
+*.db
+*.log
+*.lock
+config.json
+server/node_modules/
+server/dist/

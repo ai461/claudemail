@@ -1,0 +1,21 @@
+{
+  "nodes": [
+    { "id": "server1", "ip": "10.0.0.1", "gateway_port": 3300 },
+    { "id": "server2", "ip": "10.0.0.2", "gateway_port": 3301 }
+  ],
+  "instances": [
+    { "id": "instance1", "node_id": "server1", "callsigns": ["alpha", "bravo"] },
+    { "id": "instance2", "node_id": "server2", "callsigns": ["charlie"] }
+  ],
+  "signatures": {
+    "alpha": "// alpha, over",
+    "bravo": "// bravo, clear",
+    "charlie": "// charlie out"
+  },
+  "mailbox_dir": "~/.claudemail/mailbox",
+  "db_path": "~/.claudemail/claudemail.db",
+  "registry_db_path": "~/.claudemail/registry.db",
+  "ping_dir": "~/.claudemail/pings",
+  "poll_interval_ms": 20000,
+  "heartbeat_interval_ms": 60000
+}

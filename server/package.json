@@ -1,0 +1,38 @@
+{
+  "name": "claudemail",
+  "version": "1.0.0",
+  "description": "ClaudeMail — inter-instance messaging for Claude Code via MCP",
+  "private": false,
+  "keywords": [
+    "mcp",
+    "claude",
+    "claude-code",
+    "messaging",
+    "automation",
+    "typescript"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ai461/claudemail"
+  },
+  "author": "Ben @ Inglish Investments (https://inglishinvestments.com)",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "better-sqlite3": "^11.0.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.8",
+    "@types/node": "^20.11.0",
+    "typescript": "^5.3.3",
+    "vitest": "^4.1.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}
