@@ -17,7 +17,8 @@ CREATE TABLE IF NOT EXISTS instances (
   ip TEXT,
   last_seen TEXT,
   status TEXT DEFAULT 'online',
-  pid INTEGER
+  pid INTEGER,
+  callsign TEXT
 );
 
 CREATE TABLE IF NOT EXISTS reads (
@@ -53,6 +54,9 @@ function migrateHyperNet(db: Database.Database): void {
     const instNames = new Set(instCols.map((c) => c.name));
     if (!instNames.has("node") && instNames.has("server")) {
       db.exec("ALTER TABLE instances RENAME COLUMN server TO node");
+    }
+    if (!instNames.has("callsign")) {
+      db.exec("ALTER TABLE instances ADD COLUMN callsign TEXT");
     }
   }
 
@@ -94,8 +98,8 @@ export interface HyperNet {
   getActions(statuses: string[]): Promise<ActionRow[]>;
   listActions(filter: ActionFilter): Promise<ActionRow[]>;
   getCheckup(staleHours?: number): Promise<CheckupResult>;
-  heartbeat(callsign: string, nodeId: string, pid: number): Promise<void>;
-  markOffline(callsign: string): Promise<void>;
+  heartbeat(instanceId: string, callsign: string, nodeId: string, pid: number): Promise<void>;
+  markOffline(instanceId: string): Promise<void>;
   recordRead(filename: string, instanceId: string): Promise<void>;
   getRoster(): Promise<{ instances: RosterEntry[] }>;
   writePing(ping: PingData): void;
@@ -238,16 +242,16 @@ class HyperNetLocal implements HyperNet {
     return { stale_wip, overdue, pending_count, wip_count };
   }
 
-  async heartbeat(callsign: string, nodeId: string, pid: number): Promise<void> {
+  async heartbeat(instanceId: string, callsign: string, nodeId: string, pid: number): Promise<void> {
     this.db.prepare(
-      `INSERT INTO instances (id, node, ip, last_seen, status, pid)
-       VALUES (?, ?, '', datetime('now'), 'online', ?)
-       ON CONFLICT(id) DO UPDATE SET last_seen=datetime('now'), status='online', pid=?`
-    ).run(callsign, nodeId, pid, pid);
+      `INSERT INTO instances (id, node, ip, last_seen, status, pid, callsign)
+       VALUES (?, ?, '', datetime('now'), 'online', ?, ?)
+       ON CONFLICT(id) DO UPDATE SET last_seen=datetime('now'), status='online', pid=?, callsign=?`
+    ).run(instanceId, nodeId, pid, callsign, pid, callsign);
   }
 
-  async markOffline(callsign: string): Promise<void> {
-    this.db.prepare("UPDATE instances SET status='offline' WHERE id=?").run(callsign);
+  async markOffline(instanceId: string): Promise<void> {
+    this.db.prepare("UPDATE instances SET status='offline' WHERE id=?").run(instanceId);
   }
 
   async recordRead(filename: string, instanceId: string): Promise<void> {
@@ -264,8 +268,8 @@ class HyperNetLocal implements HyperNet {
     }
 
     const dbInstances = this.db.prepare(
-      "SELECT id, node, status, last_seen, pid FROM instances ORDER BY node, id"
-    ).all() as { id: string; node: string; status: string; last_seen: string; pid: number }[];
+      "SELECT id, node, status, last_seen, pid, callsign FROM instances ORDER BY node, id"
+    ).all() as { id: string; node: string; status: string; last_seen: string; pid: number; callsign: string | null }[];
 
     const reads = this.db.prepare(
       "SELECT instance_id, COUNT(*) as read_count, MAX(read_at) as last_read FROM reads GROUP BY instance_id"
@@ -282,7 +286,7 @@ class HyperNetLocal implements HyperNet {
       roster.push({
         instanceId: inst.id,
         nodeId: inst.node,
-        callsign: inst.id,
+        callsign: ping?.callsign || inst.callsign || inst.id,
         lastSeen: ping?.timestamp || inst.last_seen,
         online: ping ? true : inst.status === "online",
         reads: rd?.read_count || 0,
@@ -359,12 +363,12 @@ class HyperNetRemote implements HyperNet {
     return await this.query("get_checkup", { stale_hours: staleHours }) as CheckupResult;
   }
 
-  async heartbeat(callsign: string, nodeId: string, _pid: number): Promise<void> {
-    await this.query("heartbeat", { callsign, node: nodeId }).catch(() => {});
+  async heartbeat(instanceId: string, callsign: string, nodeId: string, _pid: number): Promise<void> {
+    await this.query("heartbeat", { instance_id: instanceId, callsign, node: nodeId }).catch(() => {});
   }
 
-  async markOffline(callsign: string): Promise<void> {
-    await this.query("offline", { callsign }).catch(() => {});
+  async markOffline(instanceId: string): Promise<void> {
+    await this.query("offline", { instance_id: instanceId }).catch(() => {});
   }
 
   async recordRead(filename: string, instanceId: string): Promise<void> {

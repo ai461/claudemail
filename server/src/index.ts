@@ -73,13 +73,13 @@ function doHeartbeat(): void {
   };
 
   net.writePing(ping);
-  net.heartbeat(callsign, config.localNodeId, process.pid).catch(() => {});
+  net.heartbeat(config.localInstanceId, callsign, config.localNodeId, process.pid).catch(() => {});
 
   for (const node of remoteNodes) {
     const gw: GatewayConfig = { url: getGatewayUrl(node) };
     gatewayCall(gw, "claudemail_cnet_query", {
       operation: "heartbeat",
-      params: { callsign, node: config.localNodeId },
+      params: { instance_id: config.localInstanceId, callsign, node: config.localNodeId },
     }).catch(() => {});
   }
 }
@@ -155,13 +155,13 @@ function cleanup(): void {
   clearInterval(heartbeatTimer);
   clearInterval(pollTimer);
   releaseCallsign(callsign);
-  net.markOffline(callsign).catch(() => {});
+  net.markOffline(config.localInstanceId).catch(() => {});
 
   for (const node of remoteNodes) {
     const gw: GatewayConfig = { url: getGatewayUrl(node) };
     gatewayCall(gw, "claudemail_cnet_query", {
       operation: "offline",
-      params: { callsign },
+      params: { instance_id: config.localInstanceId },
     }).catch(() => {});
   }
 

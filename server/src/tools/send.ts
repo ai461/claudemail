@@ -54,7 +54,7 @@ export function registerSend(server: McpServer, db: Database.Database, config: C
         source: config.localNodeId,
         received_at: now,
         read_at: now,
-        from_instance: callsign,
+        from_instance: config.localInstanceId,
         to_instance: to,
         from_node: config.localNodeId,
         to_node: to === "all" ? "all" : undefined,
@@ -70,13 +70,13 @@ export function registerSend(server: McpServer, db: Database.Database, config: C
           await gatewayCall(gw, "claudemail_receive", {
             filename,
             content,
-            from_instance: callsign,
+            from_instance: config.localInstanceId,
             to_instance: to,
             from_node: config.localNodeId,
           });
           await gatewayCall(gw, "claudemail_cnet_query", {
             operation: "record_read",
-            params: { filename, instance_id: callsign },
+            params: { filename, instance_id: config.localInstanceId },
           }).catch(() => {});
           deliveryResults.push({ nodeId: node.id, ok: true });
         } catch (err) {
