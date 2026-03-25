@@ -56,6 +56,15 @@ export function releaseCallsign(callsign: string): void {
   if (activeCallsign === callsign) activeCallsign = null;
 }
 
-export function getActiveCallsign(): string | null {
-  return activeCallsign;
+export function getActiveCallsign(callsigns?: string[]): string | null {
+  if (activeCallsign) return activeCallsign;
+  if (!callsigns) return null;
+  for (const cs of callsigns) {
+    const lp = lockPath(cs);
+    if (fs.existsSync(lp)) {
+      const lockPid = parseInt(fs.readFileSync(lp, "utf-8").trim(), 10);
+      if (!isNaN(lockPid) && isProcessAlive(lockPid)) return cs;
+    }
+  }
+  return null;
 }
